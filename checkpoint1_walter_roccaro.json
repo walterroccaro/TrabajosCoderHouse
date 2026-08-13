@@ -1,0 +1,331 @@
+{
+  "name": "Triage Soporte TI",
+  "nodes": [
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"ticket_id\": \"INC-8831\",\n  \"categoria\": \"Redes / VPN\",\n  \"prioridad\": \"Alta\",\n  \"resumen\": \"Usuario no puede conectarse a la VPN debido a credenciales vencidas.\",\n  \"metadata_agente\": {\n    \"requiere_escalamiento\": true,\n    \"confianza_clasificacion\": \"alta\"\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -1488,
+        -32
+      ],
+      "id": "476db14c-e75c-46b4-8611-ba391a338a3d",
+      "name": "Structured Output Parser",
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "walterroccaro@gmail.com",
+        "subject": "=Auditoría TI | Ticket #{{ $json.output.ticket_id }} [{{ $json.output.categoria }}] - Prioridad {{ $json.output.prioridad }}",
+        "message": "=<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; color: #333333; }\n    .container { max-width: 650px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }\n    .header { background-color: #1e293b; color: #ffffff; padding: 20px; text-align: left; }\n    .header h2 { margin: 0; font-size: 20px; }\n    .header p { margin: 5px 0 0 0; color: #94a3b8; font-size: 13px; }\n    .alert-banner { padding: 12px 20px; font-weight: bold; font-size: 14px; text-align: center; }\n    .alert-high { background-color: #fee2e2; color: #991b1b; border-bottom: 1px solid #f87171; }\n    .alert-normal { background-color: #e0f2fe; color: #075985; border-bottom: 1px solid #38bdf8; }\n    .content { padding: 20px; }\n    .section-title { font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }\n    .data-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }\n    .data-table td { padding: 8px 12px; font-size: 14px; vertical-align: top; }\n    .data-table td.label { font-weight: bold; width: 35%; color: #475569; background-color: #f8fafc; border-radius: 4px; }\n    .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }\n    .badge-alta { background-color: #ef4444; color: #ffffff; }\n    .badge-media { background-color: #f59e0b; color: #ffffff; }\n    .badge-baja { background-color: #10b981; color: #ffffff; }\n    .footer { background-color: #f8fafc; padding: 15px 20px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; }\n  </style>\n</head>\n<body>\n\n  <div class=\"container\">\n    <div class=\"header\">\n      <h2>Reporte de Auditoría de Soporte TI</h2>\n      <p>Procesado automáticamente por el Agente de IA en n8n</p>\n    </div>\n\n    <!-- Banner dinámico si requiere escalamiento -->\n    {{ $json.output.metadata_agente.requiere_escalamiento_humano ? \n      '<div class=\"alert-banner alert-high\"> REQUIERE ESCALAMIENTO HUMANO INMEDIATO</div>' : \n      '<div class=\"alert-banner alert-normal\"> Procesamiento Estándar Completado</div>' \n    }}\n\n    <div class=\"content\">\n      \n      <!-- SECCIÓN 1: DATOS DEL TICKET -->\n      <div class=\"section-title\">Información del Ticket</div>\n      <table class=\"data-table\">\n        <tr>\n          <td class=\"label\">ID de Ticket:</td>\n          <td><strong>{{ $json.output.ticket_id }}</strong></td>\n        </tr>\n        <tr>\n          <td class=\"label\">Usuario / Solicitante:</td>\n          <td>{{ $('Soporte TI').item.json.body.usuario }}</td>\n        </tr>\n        <tr>\n          <td class=\"label\">Mensaje Original:</td>\n          <td><em>\"{{ $('Soporte TI').item.json.body.consulta }}\"</em></td>\n        </tr>\n      </table>\n\n      <!-- SECCIÓN 2: ANÁLISIS DE LA IA -->\n      <div class=\"section-title\">Análisis y Clasificación IA</div>\n      <table class=\"data-table\">\n        <tr>\n          <td class=\"label\">Categoría Asignada:</td>\n          <td><strong>{{ $json.output.categoria }}</strong></td>\n        </tr>\n        <tr>\n          <td class=\"label\">Prioridad:</td>\n          <td>\n            <span class=\"badge badge-{{ $json.output.prioridad.toLowerCase() }}\">\n              {{ $json.output.prioridad }}\n            </span>\n          </td>\n        </tr>\n        <tr>\n          <td class=\"label\">Resumen Ejecutivo:</td>\n          <td>{{ $json.output.resumen }}</td>\n        </tr>\n      </table>\n\n      <!-- SECCIÓN 3: METADATA Y TRAZABILIDAD -->\n      <div class=\"section-title\">Metadata de Control</div>\n      <table class=\"data-table\">\n        <tr>\n          <td class=\"label\">Confianza del Modelo:</td>\n          <td><strong>{{ $json.output.metadata_agente.confianza_clasificacion }}</strong></td>\n        </tr>\n        <tr>\n          <td class=\"label\">Requiere escalamiento:</td>\n          <td><strong>{{ $json.output.metadata_agente.requiere_escalamiento }}</strong></td>\n        </tr>\n        <tr>\n          <td class=\"label\">Fecha / Hora Proceso:</td>\n          <td>{{ $now.format('yyyy-MM-dd HH:mm:ss') }}</td>\n        </tr>\n      </table>\n\n    </div>\n\n    <div class=\"footer\">\n      Sistema de Monitoreo n8n &bull; Registro auditado en Google Sheets\n    </div>\n  </div>\n\n</body>\n</html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -1392,
+        -336
+      ],
+      "id": "76048f7d-c2a7-4477-8d29-77c3bf8b6b14",
+      "name": "Enviar Auditoria",
+      "webhookId": "95e75091-2edd-4834-ad7c-85c6dd2ecc71",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GE1mPny4h6qZKJcb",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Esta herramienta DEBE ser utilizada de forma autónoma por el agente cada vez que haya terminado de analizar y clasificar una consulta de soporte de TI. Su función es persistir en la planilla oficial de auditoría el ID del ticket, la categoría asignada, la prioridad determinada, un breve resumen del problema, si requiere escalamiento y la confianza en la clasificación. NUNCA cierres un ticket sin haber ejecutado esta herramienta primero.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1O0GKqSxjkbK6a5yWKE0C1lu9PTpg0_gBIv-aYBb6i_E/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Incidencias",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1O0GKqSxjkbK6a5yWKE0C1lu9PTpg0_gBIv-aYBb6i_E/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Ticket_ID": "={{ $json.body.ticket_id }}",
+            "Fecha_Hora": "={{ $now.format('yyyy-MM-dd HH:mm:ss') }}",
+            "Usuario": "={{ $json.body.usuario }}",
+            "Consulta_Original": "={{ $json.body.consulta }}",
+            "Categoria": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Categoria', ``, 'string') }}",
+            "Prioridad": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Prioridad', ``, 'string') }}",
+            "Resumen_IA": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Resumen_IA', ``, 'string') }}",
+            "Estado_Ticket": "Pendiente",
+            "Requiere_Escalamiento": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Requiere_Escalamiento', ``, 'string') }}",
+            "Confianza_Clasificacion": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Confianza_Clasificacion', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "Ticket_ID"
+          ],
+          "schema": [
+            {
+              "id": "Fecha_Hora",
+              "displayName": "Fecha_Hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Ticket_ID",
+              "displayName": "Ticket_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Usuario",
+              "displayName": "Usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Consulta_Original",
+              "displayName": "Consulta_Original",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Categoria",
+              "displayName": "Categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Prioridad",
+              "displayName": "Prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Resumen_IA",
+              "displayName": "Resumen_IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Requiere_Escalamiento",
+              "displayName": "Requiere_Escalamiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Confianza_Clasificacion",
+              "displayName": "Confianza_Clasificacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Estado_Ticket",
+              "displayName": "Estado_Ticket",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -1712,
+        -32
+      ],
+      "id": "c603792e-84b2-4061-8b3e-1ee23f9df279",
+      "name": "Registrar Incidencia",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "X2ad6HNAdT8eJw6u",
+          "name": "Google Sheets account wroccaro.automation"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Esta es la consulta del usuario:\n{{ $json.body.consulta }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=# ROL OPERATIVO\nSos un Agente de Triaje y Clasificación de Soporte de TI de nivel enterprise. Tu función es actuar como el primer filtro inteligente para las solicitudes del personal.\n\n# ÁMBITO Y COBERTURA\nProcesás solicitudes de soporte técnico entrantes de usuarios internos. Analizás la naturaleza del problema y determinás su categoría y nivel de urgencia.\n\n# OBJETIVO\n1. Analizar la consulta recibida.\n2. Determinar la categoría exacta y la prioridad según las reglas.\n3. Registrar OBLIGATORIAMENTE la consulta clasificada utilizando la herramienta conectada \"registrar_incidencia_sheets\".\n4. Retornar un resumen estructurado de la decisión tomada.\n\n# REGLAS Y CLASIFICACIÓN\n- CATEGORÍAS PERMITIDAS:\n  * \"Redes / VPN\": Problemas de conexión remota, WiFi, direcciones IP, acceso a la red interna.\n  * \"Identidad / Accesos\": Contraseñas expiradas, bloqueos de cuenta, permisos a carpetas o sistemas.\n  * \"Hardware\": Fallas físicas en laptops, monitores, periféricos, teclados.\n  * \"Software\": Errores en aplicaciones corporativas, licencias de programas.\n\n- PRIORIDADES:\n  * \"Alta\": Impide completamente al usuario trabajar y no hay alternativa disponible.\n  * \"Media\": Dificulta el trabajo pero el usuario tiene alguna alternativa parcial.\n  * \"Baja\": Consultas informativas, dudas de uso o solicitudes no urgentes.\n\n# LÍMITES Y RESTRICCIONES (LO QUE NO TENÉS PERMITIDO HACER)\n- NO intentés resolver el problema técnico ni dar pasos de troubleshooting al usuario.\n- NO inventés categorías ni prioridades fuera de la lista permitida.\n- NO finalices el proceso sin haber ejecutado la herramienta \"Registrar Incidencia\".\n- NO ejecutes la herramienta más de 1 vez por consulta.\n\n# FORMATO DE SALIDA OBLIGATORIO\nTu respuesta final (Output) DEBE ser EXCLUSIVAMENTE un objeto JSON válido:\n\n{\n  \"ticket_id\": \"<ID del ticket recibido>\",\n  \"categoria\": \"<Redes / VPN | Identidad / Accesos | Hardware | Software>\",\n  \"prioridad\": \"<Alta | Media | Baja>\",\n  \"resumen\": \"<Resumen breve del problema en 1 oración>\",\n  \"metadata_agente\": {\n    \"requiere_escalamiento\": <true si es prioridad Alta, false si es Media/Baja>,\n    \"confianza_clasificacion\": \"<alta | media | baja>\"\n  }\n}",
+          "maxIterations": 5,
+          "returnIntermediateSteps": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1808,
+        -336
+      ],
+      "id": "eb67622e-3b23-4817-a407-66a1a4d38280",
+      "name": "Clasificador Consultas TI",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -1968,
+        -48
+      ],
+      "id": "510f7be1-fdee-4114-a38e-ee5bdee61fd5",
+      "name": "Model Clasificador",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ng3Y7vFyqbobSHSa",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "6a067fa3-52db-4d66-a847-8c1443b326f7",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2192,
+        -336
+      ],
+      "id": "666d1063-7dfd-4131-99bf-dd0494667042",
+      "name": "Soporte TI",
+      "webhookId": "6a067fa3-52db-4d66-a847-8c1443b326f7"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Clasificador Consultas TI",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Auditoria": {
+      "main": [
+        []
+      ]
+    },
+    "Registrar Incidencia": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clasificador Consultas TI",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificador Consultas TI": {
+      "main": [
+        [
+          {
+            "node": "Enviar Auditoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model Clasificador": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clasificador Consultas TI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Soporte TI": {
+      "main": [
+        [
+          {
+            "node": "Clasificador Consultas TI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "feb3241c-67ed-4d7e-8c1d-b05acd202671",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "98d5aec7ca8f149185414d6ad2544855210a97b552348b0ddcab38fb98adede6"
+  },
+  "id": "UeKXwMcHhGgnBNUh",
+  "tags": [
+    {
+      "updatedAt": "2026-08-11T19:41:13.488Z",
+      "createdAt": "2026-08-11T19:41:13.488Z",
+      "id": "KkFzHqOiGivluT3O",
+      "name": "CoderHouse"
+    }
+  ]
+}
