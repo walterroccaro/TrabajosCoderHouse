@@ -1,0 +1,1403 @@
+{
+  "name": "checkpoint4_walter_roccaro",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "helpdesk-ti",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1328,
+        2784
+      ],
+      "id": "e368c544-e94e-43b1-ac7f-083305e2c908",
+      "name": "Mesa de Ayuda Webhook",
+      "webhookId": "8f918d2a-2fad-4b50-bcc7-d5d00b8d1a17"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "f3268aba-d397-4085-bf61-8c746fc025ca",
+                    "leftValue": "={{ $json.output.categoria_strict }}",
+                    "rightValue": "IDENTITY_ACCESS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "51f3f6bc-3350-43a4-9df8-983ada0a53a1",
+                    "leftValue": "={{ $json.output.categoria_strict }}",
+                    "rightValue": "HARDWARE_INFRA",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        -80,
+        2576
+      ],
+      "id": "1e9fcaa2-fde7-40f6-81f8-2cd69b383855",
+      "name": "Switch Tipo Problema"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -432,
+        2816
+      ],
+      "id": "9f1f79e5-1e08-40b2-a7e0-b8781c1980e9",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ng3Y7vFyqbobSHSa",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=### CONFIGURACION DE IDENTIDAD Y MEMORIA DE LARGO PLAZO ###\nEl usuario se llama {{ $json.user_name }}.\nEl contexto de vuestra ultima charla es: {{ $json.last_summary }}.\n### FIN DEL CONTEXTO COMPARTIDO ###\n\nProblema reportado por el usuario: {{ $('Normalizar Entrada Ticket').item.json.body.consulta }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "# ROL OPERATIVO\nSos el Router Inteligente y Agente de Triaje de Mesa de Ayuda de TI de nivel enterprise. Tu función es actuar como el primer filtro de clasificación para enrutamiento de solicitudes.\n\n# ÁMBITO Y COBERTURA\nProcesás solicitudes de soporte técnico entrantes de usuarios internos. Analizás la naturaleza del problema, determinás su categoría bajo una taxonomía cerrada para el enrutador y estimás su urgencia y nivel de confianza.\n\n# OBJETIVO\n1. Analizar la consulta recibida del usuario.\n2. Determinar la categoría exacta para el Switch del orquestador y evaluar la prioridad.\n3. Retornar OBLIGATORIAMENTE un resumen estructurado en formato JSON estricto.\n\n# REGLAS Y CLASIFICACIÓN\n- TAXONOMÍA CERRADA (campo `categoria_strict` obligatorio para el enrutador):\n  * \"IDENTITY_ACCESS\": Olvido de contraseña, desbloqueo de usuario, credenciales vencidas, token VPN, accesos a carpetas o permisos.\n  * \"HARDWARE_INFRA\": Monitores que no encienden, laptop rota, disco dañado, fallo de impresora, servidor local caído, cableado o periféricos.\n  * \"UNKNOWN\": Consultas administrativas, spam, solicitudes fuera de ámbito o texto indescifrable.\n\n- CATEGORÍA MOSTRABLE (campo `categoria` para auditoría):\n  * \"Identidad / Accesos\"\n  * \"Hardware / Infraestructura\"\n  * \"Redes / VPN\"\n  * \"Software\"\n\n- PRIORIDADES:\n  * \"Alta\": Impide completamente al usuario trabajar y no hay alternativa disponible.\n  * \"Media\": Dificulta el trabajo pero el usuario tiene alguna alternativa parcial.\n  * \"Baja\": Consultas informativas, dudas de uso o solicitudes no urgentes.\n\n# LÍMITES Y RESTRICCIONES\n- NO intentés resolver el problema técnico ni dar pasos de troubleshooting al usuario.\n- NO inventés categorías ni valores fuera de la lista permitida.\n- NO agregues texto conversacional, introducciones ni explicaciones fuera del objeto JSON.\n\n# FORMATO DE SALIDA OBLIGATORIO\nTu respuesta final DEBE ser EXCLUSIVAMENTE un objeto JSON válido con la siguiente estructura:\n\n{\n  \"categoria_strict\": \"IDENTITY_ACCESS\",\n  \"categoria\": \"Identidad / Accesos\",\n  \"prioridad\": \"Alta\",\n  \"resumen\": \"Descripción breve del problema.\",\n  \"metadata_agente\": {\n    \"confianza_clasificacion\": \"alta\"\n  }\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -432,
+        2592
+      ],
+      "id": "3b3b50e2-393a-4805-a4f3-9a5014699324",
+      "name": "Agente Triaje Helpdesk",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"categoria_strict\": \"IDENTITY_ACCESS\",\n  \"categoria\": \"Identidad / Accesos\",\n  \"prioridad\": \"Alta\",\n  \"resumen\": \"Usuario bloqueado por superar los intentos fallidos de contraseña.\",\n  \"metadata_agente\": {\n    \"confianza_clasificacion\": \"alta\"\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -304,
+        2816
+      ],
+      "id": "e5524061-f817-4c02-9e10-26f783ee6ac4",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fc643cc5-a794-47f2-b679-e7d7c3934549",
+              "name": "ticket_id",
+              "value": "={{ 'ACC-' + $now.format('X') }}",
+              "type": "string"
+            },
+            {
+              "id": "f34cdaa6-aa06-4d79-92a1-5b18ad14b2fb",
+              "name": "usuario",
+              "value": "={{ $('Normalizar Entrada Ticket').item.json.body.usuario }}",
+              "type": "string"
+            },
+            {
+              "id": "420d2403-654b-4c35-ad75-33d87db67906",
+              "name": "consulta",
+              "value": "={{ $('Normalizar Entrada Ticket').item.json.body.consulta }}",
+              "type": "string"
+            },
+            {
+              "id": "8612c686-fd44-4973-8af1-26a8a41657b8",
+              "name": "prioridad",
+              "value": "={{ $('Agente Triaje Helpdesk').item.json.output.prioridad }}",
+              "type": "string"
+            },
+            {
+              "id": "3e326da0-b5a1-4d22-a6ed-7ef8ed350feb",
+              "name": "categoria",
+              "value": "={{ $json.output.categoria }}",
+              "type": "string"
+            },
+            {
+              "id": "c4e6e0d8-ed9c-4605-8c41-919d79c0b3a2",
+              "name": "resumen",
+              "value": "={{ $json.output.resumen }}",
+              "type": "string"
+            },
+            {
+              "id": "d4868586-ccff-4b90-8f70-d4eaf508ee46",
+              "name": "confianza_clasificacion",
+              "value": "={{ $json.output.metadata_agente.confianza_clasificacion }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        144,
+        2400
+      ],
+      "id": "3eb8b161-eb62-4bc7-842c-70c01c82d15a",
+      "name": "Filtro MVP Accesos"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "158e4e40-adfd-4a5e-9e07-b27527e692bf",
+              "name": "ticket_id",
+              "value": "={{ 'HW-' + $now.format('X') }}",
+              "type": "string"
+            },
+            {
+              "id": "701bea98-164d-4a5a-89e1-1c5dcf7dc337",
+              "name": "usuario",
+              "value": "={{ $('Normalizar Entrada Ticket').item.json.body.usuario }}",
+              "type": "string"
+            },
+            {
+              "id": "28d016b7-55c8-438a-b704-fd4d2d832faf",
+              "name": "consulta",
+              "value": "={{ $('Normalizar Entrada Ticket').item.json.body.consulta }}",
+              "type": "string"
+            },
+            {
+              "id": "a16c3135-3dbd-4aa5-a4ba-51113cee93c9",
+              "name": "categoria",
+              "value": "={{ $json.output.categoria }}",
+              "type": "string"
+            },
+            {
+              "id": "0ca21632-01ff-40f6-8c94-0d4fac17966e",
+              "name": "prioridad",
+              "value": "={{ $('Agente Triaje Helpdesk').item.json.output.prioridad }}",
+              "type": "string"
+            },
+            {
+              "id": "c31422df-739c-48c3-aa39-9781256ac20f",
+              "name": "resumen",
+              "value": "={{ $json.output.resumen }}",
+              "type": "string"
+            },
+            {
+              "id": "368471d4-0090-46c9-a442-21b830abe677",
+              "name": "confianza_clasificacion",
+              "value": "={{ $json.output.metadata_agente.confianza_clasificacion }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        144,
+        2592
+      ],
+      "id": "77f3ea81-8ca8-48fe-ae4c-cff2ae46a2df",
+      "name": "Filtro MVP Hardware"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Resolución Helpdesk | Ticket {{ $json.ticket_id }} [{{ $json.service }}]",
+        "message": "=<h2>Ticket de TI Procesado</h2>\n<p><b>Ticket:</b> {{ $json.ticket_id }}</p>\n<p><b>Servicio Responsable (Worker invocado):</b> {{ $json.service }}</p>\n<p><b>Usuario:</b> {{ $json.usuario }}</p>\n<p><b>Consulta original:</b> {{ $json.consulta }}</p>\n<p><b>Prioridad:</b> {{ $json.prioridad }}</p>\n<p><b>Categoría:</b> {{ $json.categoria }}</p>\n<p><b>Acción ejecutada (respuesta del Worker):</b> {{ $json.action }}</p>\n<p><b>Estado final:</b> {{ $json.status }}</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        816,
+        2688
+      ],
+      "id": "90562b2f-9246-4e0c-840d-3fdabadac5d9",
+      "name": "Notificar Resolucion",
+      "webhookId": "514ee4ed-9802-4f65-be67-d0e550035825",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GE1mPny4h6qZKJcb",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "PvwKpyOYd8o7Fy7c",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/PvwKpyOYd8o7Fy7c",
+          "cachedResultName": "Worker - Soporte Hardware - Memoria Persistente y Resumen (Modulo 3)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $json.ticket_id }}",
+            "usuario": "={{ $json.usuario }}",
+            "consulta": "={{ $json.consulta }}",
+            "prioridad": "={{ $json.prioridad }}",
+            "resumen": "={{ $json.resumen }}",
+            "categoria": "={{ $json.categoria }}",
+            "confianza_clasificacion": "={{ $json.confianza_clasificacion }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "consulta",
+              "displayName": "consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "prioridad",
+              "displayName": "prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "confianza_clasificacion",
+              "displayName": "confianza_clasificacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        2592
+      ],
+      "id": "032b303b-38f5-46c0-891b-1bdb5f3af346",
+      "name": "Delegar a Worker Hardware"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "X41sztfo87ax2Hyt",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/X41sztfo87ax2Hyt",
+          "cachedResultName": "Worker - Gestion de Accesos - Memoria Persistente  Resumen (Modulo 3)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $json.ticket_id }}",
+            "usuario": "={{ $json.usuario }}",
+            "consulta": "={{ $json.consulta }}",
+            "prioridad": "={{ $json.prioridad }}",
+            "categoria": "={{ $json.categoria }}",
+            "resumen": "={{ $json.resumen }}",
+            "confianza_clasificacion": "={{ $json.confianza_clasificacion }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "consulta",
+              "displayName": "consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "prioridad",
+              "displayName": "prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "confianza_clasificacion",
+              "displayName": "confianza_clasificacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        2400
+      ],
+      "id": "b5c6fcef-e4af-4a74-bbee-ee98fcf5fb66",
+      "name": "Delegar a Worker Accesos"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0B9KES69U4",
+          "mode": "list",
+          "cachedResultName": "todo-automatizaciones"
+        },
+        "text": "=Caso escalado por prioridad Alta.\nTicket: {{ $json.ticket_id }}\nUsuario: {{ $json.usuario }}\nCategoria: {{ $json.categoria }}\nConsulta: {{ $json.consulta }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "mrkdwn": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1488,
+        2384
+      ],
+      "id": "46d1afd9-42e2-4ab5-ab2e-09bd69c41699",
+      "name": "Enviar a Supervisor TI",
+      "webhookId": "41df8a04-aae6-4b48-83ce-62a59b99fcb7",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "chYZObmxiqWvUIWf",
+          "name": "Slack account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        592,
+        2688
+      ],
+      "id": "925c2d83-d3fe-41c8-beae-e82873950e5f",
+      "name": "Consolidar Datos Ticket"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1552,
+        2400
+      ],
+      "id": "1883cb1f-c988-4c15-b2b4-40d16300082c",
+      "name": "Trigger Correo Entrante",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GE1mPny4h6qZKJcb",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "88db02a0-86a9-48f5-ad3a-7b65262b045c",
+              "leftValue": "={{ $json.subject }}",
+              "rightValue": "auto-reply|out of office|undeliverable|automatic reply",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            },
+            {
+              "id": "7aa39624-f6e0-482b-9161-6aeb03b7c2b2",
+              "leftValue": "={{ $json.from.value[0].address }}",
+              "rightValue": "no-reply@|noreply@",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1328,
+        2400
+      ],
+      "id": "ef941b75-f8c5-44b9-939f-970a6cb68e65",
+      "name": "IF Filtrar Auto-Respuestas"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1104,
+        2400
+      ],
+      "id": "06beebe2-417f-4ef8-8270-c56fcac6fb13",
+      "name": "Ignorar Auto-Respuesta (Fin del Bucle)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "57adc874-7b1e-4ed7-b747-2b78656af035",
+              "name": "body.usuario",
+              "value": "={{ $json.body.usuario }}",
+              "type": "string"
+            },
+            {
+              "id": "81eff1b9-1dc8-4808-b2a3-8c207a10333a",
+              "name": "body.consulta",
+              "value": "={{ $json.body.consulta }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1104,
+        2784
+      ],
+      "id": "a3ad453f-366f-48b2-b400-85c454553d20",
+      "name": "Normalizar Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b683c3ce-43e8-4ce7-99a2-6ac3ea342649",
+              "name": "body.usuario",
+              "value": "={{ $json.from.value[0].address }}",
+              "type": "string"
+            },
+            {
+              "id": "75c063e6-16fc-46d0-a2ac-b51007ae0ec9",
+              "name": "body.consulta",
+              "value": "={{ $json.textPlain || $json.snippet }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1104,
+        2592
+      ],
+      "id": "3be1aca5-ba19-41fa-b82d-f05c5a8cde4b",
+      "name": "Normalizar Gmail"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -880,
+        2592
+      ],
+      "id": "f84ad42a-aeb0-4517-a616-fa5820a0177c",
+      "name": "Normalizar Entrada Ticket"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e91c30c6-2e70-4543-943e-366a963c1aa9",
+              "name": "ticket_id",
+              "value": "={{ $('Consolidar Datos Ticket').item.json.ticket_id }}",
+              "type": "string"
+            },
+            {
+              "id": "e88f67cb-a8b2-4585-9d82-e6d64e67e93c",
+              "name": "usuario",
+              "value": "={{ $('Consolidar Datos Ticket').item.json.usuario }}",
+              "type": "string"
+            },
+            {
+              "id": "91777e98-19bd-4cc1-9753-2bc0ccdafce2",
+              "name": "categoria",
+              "value": "={{ $('Consolidar Datos Ticket').item.json.categoria }}",
+              "type": "string"
+            },
+            {
+              "id": "03024ebb-e08a-4a0f-aa5f-322bc952d704",
+              "name": "consulta",
+              "value": "={{ $('Consolidar Datos Ticket').item.json.consulta }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1264,
+        2384
+      ],
+      "id": "8b0ad280-9ac6-4056-80b1-f61f3cc497bc",
+      "name": "Limpiar Payload para Slack"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "wroccaro.automation@gmail.com",
+          "mode": "list",
+          "cachedResultName": "wroccaro.automation@gmail.com"
+        },
+        "start": "={{ $now.plus({days: 1}).set({hour: 10, minute: 0}).toISO() }}",
+        "end": "={{ $now.plus({days: 1}).set({hour: 11, minute: 0}).toISO() }}",
+        "additionalFields": {
+          "description": "=Usuario: {{ $('Consolidar Datos Ticket').item.json.usuario }}\nResumen: {{ $('Consolidar Datos Ticket').item.json.resumen }}",
+          "summary": "=Visita tecnica - Ticket {{ $('Consolidar Datos Ticket').item.json.ticket_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1968,
+        2368
+      ],
+      "id": "66596d11-e695-4d81-8fd2-922c1794fa41",
+      "name": "Agendar Visita Tecnica (Calendar)",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "hCGeksDfpoIh00LP",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        816,
+        2496
+      ],
+      "id": "d9222fcd-5049-4bfb-8ab8-2f53125a76f7",
+      "name": "Consolidar Resultado Final"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "xNZ7ZX06MLViTuhH",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/xNZ7ZX06MLViTuhH",
+          "cachedResultName": "Worker - Contexto de Usuario (Lectura)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "usuario": "={{ $json.body.usuario }}"
+          },
+          "matchingColumns": [
+            "usuario"
+          ],
+          "schema": [
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -656,
+        2592
+      ],
+      "id": "48b103d1-c29d-4676-ba46-dbe7fe294736",
+      "name": "Obtener Contexto Usuario"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "xUEObNWPYwflGD7L",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/xUEObNWPYwflGD7L",
+          "cachedResultName": "Worker - Persistencia y Resumen (Escritura)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "usuario": "={{ $('Consolidar Datos Ticket').item.json.usuario }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "usuario",
+              "displayName": "usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "prioridad",
+              "displayName": "prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "estado_caso",
+              "displayName": "estado_caso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        2592
+      ],
+      "id": "ea39bc8e-39d2-402a-9b43-a7d804d9954f",
+      "name": "Persistir y Resumir Historial"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "545ed703-ed93-4ac0-b4c6-e2ed90968c60",
+              "name": "ticket_id",
+              "value": "={{ 'GEN-' + $now.format('X') }}",
+              "type": "string"
+            },
+            {
+              "id": "5ac47c0b-6eb2-4285-aec4-0954342b752c",
+              "name": "usuario",
+              "value": "={{ $('Normalizar Entrada Ticket').item.json.body.usuario }}",
+              "type": "string"
+            },
+            {
+              "id": "3f06c184-04f3-4236-81e6-11dd58a5d2e0",
+              "name": "consulta",
+              "value": "={{ $('Normalizar Entrada Ticket').item.json.body.consulta }}",
+              "type": "string"
+            },
+            {
+              "id": "b4141819-a317-4a62-966e-d51c02c1aed0",
+              "name": "categoria",
+              "value": "={{ $json.output.categoria }}",
+              "type": "string"
+            },
+            {
+              "id": "d725876d-c95f-4343-b4e5-2c1964b96433",
+              "name": "prioridad",
+              "value": "={{ $('Agente Triaje Helpdesk').item.json.output.prioridad }}",
+              "type": "string"
+            },
+            {
+              "id": "f67379cf-0ffe-4c5e-adc8-5065457f9fdc",
+              "name": "resumen",
+              "value": "={{ $json.output.resumen }}",
+              "type": "string"
+            },
+            {
+              "id": "652c329c-944d-4ab4-ae2f-c54b10d9d2da",
+              "name": "confianza_clasificacion",
+              "value": "={{ $json.output.metadata_agente.confianza_clasificacion }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        144,
+        2784
+      ],
+      "id": "408a9f62-dcca-4ecd-8d68-b636d87a2bb8",
+      "name": "Filtro MVP No Categorizado"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "dU9Oy06TNIdlEdCD",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/dU9Oy06TNIdlEdCD",
+          "cachedResultName": "Worker - Atencion General (No Categorizado)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $json.ticket_id }}",
+            "usuario": "={{ $json.usuario }}",
+            "consulta": "={{ $json.consulta }}",
+            "prioridad": "={{ $json.prioridad }}",
+            "categoria": "={{ $json.categoria }}",
+            "resumen": "={{ $json.resumen }}",
+            "confianza_clasificacion": "={{ $json.confianza_clasificacion }}"
+          }
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        2784
+      ],
+      "id": "44491c3c-b6ac-4bc7-88d7-557c29c0117f",
+      "name": "Delegar a Worker No Categorizado"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "dce7b81a-f916-4cfe-8b71-bded2dcdd570",
+              "leftValue": "={{ $json.estado_caso }}",
+              "rightValue": "Escalado",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        2400
+      ],
+      "id": "370dfda2-6c08-40b8-82f9-dcab29251088",
+      "name": "IF Estado Escalado"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "258656f1-fbc6-4a71-a551-03ed3f3b259f",
+              "leftValue": "={{ $('Consolidar Datos Ticket').item.json.categoria }}",
+              "rightValue": "Hardware",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1712,
+        2384
+      ],
+      "id": "58a21001-8e57-4f2b-9a3a-581afb445095",
+      "name": "IF Es Hardware"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Mesa de Ayuda Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Tipo Problema": {
+      "main": [
+        [
+          {
+            "node": "Filtro MVP Accesos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Filtro MVP Hardware",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Filtro MVP No Categorizado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente Triaje Helpdesk",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente Triaje Helpdesk": {
+      "main": [
+        [
+          {
+            "node": "Switch Tipo Problema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Agente Triaje Helpdesk",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro MVP Accesos": {
+      "main": [
+        [
+          {
+            "node": "Delegar a Worker Accesos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro MVP Hardware": {
+      "main": [
+        [
+          {
+            "node": "Delegar a Worker Hardware",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delegar a Worker Accesos": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Datos Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delegar a Worker Hardware": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Datos Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolidar Datos Ticket": {
+      "main": [
+        [
+          {
+            "node": "Notificar Resolucion",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Consolidar Resultado Final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Entrada Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Correo Entrante": {
+      "main": [
+        [
+          {
+            "node": "IF Filtrar Auto-Respuestas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Filtrar Auto-Respuestas": {
+      "main": [
+        [
+          {
+            "node": "Ignorar Auto-Respuesta (Fin del Bucle)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalizar Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Gmail": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Entrada Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Entrada Ticket": {
+      "main": [
+        [
+          {
+            "node": "Obtener Contexto Usuario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolidar Resultado Final": {
+      "main": [
+        [
+          {
+            "node": "Persistir y Resumir Historial",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF Estado Escalado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limpiar Payload para Slack": {
+      "main": [
+        [
+          {
+            "node": "Enviar a Supervisor TI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener Contexto Usuario": {
+      "main": [
+        [
+          {
+            "node": "Agente Triaje Helpdesk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro MVP No Categorizado": {
+      "main": [
+        [
+          {
+            "node": "Delegar a Worker No Categorizado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delegar a Worker No Categorizado": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Datos Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Estado Escalado": {
+      "main": [
+        [
+          {
+            "node": "Limpiar Payload para Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Es Hardware": {
+      "main": [
+        [
+          {
+            "node": "Agendar Visita Tecnica (Calendar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar a Supervisor TI": {
+      "main": [
+        [
+          {
+            "node": "IF Es Hardware",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": true
+  },
+  "versionId": "d930db76-22a6-4af1-b8fd-abd958ec4c76",
+  "meta": {
+    "instanceId": "98d5aec7ca8f149185414d6ad2544855210a97b552348b0ddcab38fb98adede6"
+  },
+  "id": "LFo8vm5A1kZOg5WB",
+  "tags": [
+    {
+      "createdAt": "2026-09-03T03:39:01.548Z",
+      "updatedAt": "2026-09-03T03:39:01.548Z",
+      "id": "HoP20nX3SeNIfueY",
+      "name": "Modulo4"
+    },
+    {
+      "createdAt": "2026-08-11T19:41:13.488Z",
+      "updatedAt": "2026-08-11T19:41:13.488Z",
+      "id": "KkFzHqOiGivluT3O",
+      "name": "CoderHouse"
+    },
+    {
+      "createdAt": "2026-08-29T03:07:09.220Z",
+      "updatedAt": "2026-08-29T03:07:09.220Z",
+      "id": "nm1gUZpN68Xr6lZi",
+      "name": "Modulo3"
+    }
+  ]
+}

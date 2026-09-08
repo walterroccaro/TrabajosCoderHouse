@@ -1,0 +1,165 @@
+{
+  "name": "Worker - Gestion de Accesos - Memoria Persistente  Resumen",
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"status\": \"success\",\n  \"service\": \"Identidad y gestión de accesos\",\n  \"ticket_id\": \"{{ $('Execute Workflow Trigger').item.json.ticket_id }}\",\n  \"usuario\": \"{{ $('Execute Workflow Trigger').item.json.usuario }}\",\n  \"consulta\": \"{{ $('Execute Workflow Trigger').item.json.consulta }}\",\n  \"prioridad\": \"{{ $('Execute Workflow Trigger').item.json.prioridad }}\",\n  \"estado_caso\": \"{{ $('Execute Workflow Trigger').item.json.prioridad === 'Alta' ? 'Escalado' : 'Abierto' }}\",\n  \"categoria\": \"{{ $('Execute Workflow Trigger').item.json.categoria }}\",\n  \"action\": \"Password temporal generada y enviada al usuario\",\n  \"resumen\": \"{{ $('Execute Workflow Trigger').item.json.resumen }}\",\n  \"timestamp\": \"{{ $now.format('yyyy-MM-dd HH:mm:ss') }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        656,
+        -608
+      ],
+      "id": "b38aa522-823e-4b0a-8936-f99690b62c03",
+      "name": "Contrato Salida Accesos"
+    },
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"ticket_id\": \"ACC-1718900000\",\n  \"usuario\": \"juan.perez@empresa.com\",\n  \"consulta\": \"No puedo ingresar al VPN, me dice cuenta bloqueada.\",\n  \"prioridad\": \"Alta\",\n  \"categoria\": \"Identidad / Accesos | Hardware / Infraestructura | Redes / VPN | Software\",\n  \"resumen\": \"Usuario bloqueado en VPN por intentos fallidos de clave.\",\n  \"confianza_clasificacion\": \"alta\"\n}"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        -512
+      ],
+      "id": "c92ee521-0c8e-4090-a204-553fa6340335",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"status\": \"error\",\n  \"service\": \"Identidad y gestión de accesos\",\n  \"ticket_id\": \"{{ $('Execute Workflow Trigger').item.json.ticket_id }}\",\n  \"usuario\": \"{{ $('Execute Workflow Trigger').item.json.usuario }}\",\n  \"consulta\": \"{{ $('Execute Workflow Trigger').item.json.consulta }}\",\n  \"prioridad\": \"{{ $('Execute Workflow Trigger').item.json.prioridad }}\",\n  \"estado_caso\": \"{{ $('Execute Workflow Trigger').item.json.prioridad === 'Alta' ? 'Escalado' : 'Abierto' }}\",\n  \"categoria\": \"{{ $('Execute Workflow Trigger').item.json.categoria }}\",\n  \"action\": \"No se pudo registrar el ticket. Requiere intervención manual.\",\n  \"resumen\": \"{{ $('Execute Workflow Trigger').item.json.resumen }}\",\n  \"timestamp\": \"{{ $now.format('yyyy-MM-dd HH:mm:ss') }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        656,
+        -416
+      ],
+      "id": "f3a3e659-f412-4253-a9c8-fa5f623d74b3",
+      "name": "Contrato Contingencia Accesos"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "app7OrqAt42226odG",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblf3XHYEbsFngiS8",
+          "mode": "list",
+          "cachedResultName": "Tickets_Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Ticket_ID": "={{ $('Execute Workflow Trigger').item.json.ticket_id }}",
+            "Session_ID": "={{ $('Execute Workflow Trigger').item.json.usuario }}",
+            "Categoria": "={{ $('Execute Workflow Trigger').item.json.categoria }}",
+            "Resumen": "={{ $('Execute Workflow Trigger').item.json.resumen }}",
+            "Prioridad": "={{ $('Execute Workflow Trigger').item.json.prioridad }}",
+            "Accion_Requerida": "Password temporal generada y enviada al usuario",
+            "Fecha_Creacion": "={{ $now.toISO() }}",
+            "Estado_Caso": "={{ $('Execute Workflow Trigger').item.json.prioridad === 'Alta' ? 'Escalado' : 'Abierto' }}"
+          },
+          "matchingColumns": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        432,
+        -512
+      ],
+      "id": "81a34cd4-e5db-42db-a8ce-4d5bf29e5578",
+      "name": "Airtable - Crear Registro Ticket (Tickets_Log)",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "fPlPsueew7Mx5XWo",
+          "name": "Airtable Personal Access Token account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Crear Registro Ticket (Tickets_Log)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Crear Registro Ticket (Tickets_Log)": {
+      "main": [
+        [
+          {
+            "node": "Contrato Salida Accesos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Contrato Contingencia Accesos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true,
+    "executionTimeout": 60
+  },
+  "versionId": "2e27e828-8f5f-4b8e-a0e3-79446447bd5a",
+  "meta": {
+    "instanceId": "98d5aec7ca8f149185414d6ad2544855210a97b552348b0ddcab38fb98adede6"
+  },
+  "id": "X41sztfo87ax2Hyt",
+  "tags": [
+    {
+      "createdAt": "2026-09-03T03:39:01.548Z",
+      "updatedAt": "2026-09-03T03:39:01.548Z",
+      "id": "HoP20nX3SeNIfueY",
+      "name": "Modulo4"
+    },
+    {
+      "createdAt": "2026-08-11T19:41:13.488Z",
+      "updatedAt": "2026-08-11T19:41:13.488Z",
+      "id": "KkFzHqOiGivluT3O",
+      "name": "CoderHouse"
+    },
+    {
+      "createdAt": "2026-08-29T03:07:09.220Z",
+      "updatedAt": "2026-08-29T03:07:09.220Z",
+      "id": "nm1gUZpN68Xr6lZi",
+      "name": "Modulo3"
+    }
+  ]
+}

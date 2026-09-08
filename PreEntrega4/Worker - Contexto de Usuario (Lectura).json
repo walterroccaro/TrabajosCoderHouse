@@ -1,0 +1,238 @@
+{
+  "name": "Worker - Contexto de Usuario (Lectura)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"usuario\": \"juan.perez@empresa.com\"\n}"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1216,
+        400
+      ],
+      "id": "fcba2c3d-6965-46c1-bd66-551957184368",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app7OrqAt42226odG",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblPYaLz64zU6QXUt",
+          "mode": "list",
+          "cachedResultName": "Memoria_Agente",
+          "cachedResultUrl": "https://airtable.com/app7OrqAt42226odG/tblPYaLz64zU6QXUt"
+        },
+        "filterByFormula": "={{ '{Session_ID} = \"' + $json.usuario + '\"' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        -992,
+        400
+      ],
+      "id": "3acdb472-9966-4259-a6db-9bc0185c5b65",
+      "name": "Airtable - Buscar Memoria Usuario",
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "fPlPsueew7Mx5XWo",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "86dc29aa-3b3c-4efb-9946-3c89423f89ca",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -768,
+        400
+      ],
+      "id": "abb1ae66-9690-425e-802d-7e22355523dc",
+      "name": "IF Existe Registro Previo",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5d2a18f5-4e82-411f-bb9c-11bcc320ae93",
+              "name": "usuario",
+              "value": "={{ $('Execute Workflow Trigger').item.json.usuario }}",
+              "type": "string"
+            },
+            {
+              "id": "efbc1727-da3a-4ca1-88d6-39231c8a7d1a",
+              "name": "user_name",
+              "value": "={{ $json.Session_ID }}",
+              "type": "string"
+            },
+            {
+              "id": "3e49cd59-0c3a-4eb2-94a2-3def2bfa42bb",
+              "name": "last_summary",
+              "value": "={{ $json.Resumen_Consolidado }}",
+              "type": "string"
+            },
+            {
+              "id": "ce74d7fe-b157-4a89-9eaa-476f38b6e6c5",
+              "name": "exchange_count",
+              "value": "={{ $json.Exchange_Count || 0 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -544,
+        320
+      ],
+      "id": "96d9a953-adbc-48d4-b390-7ac55697b282",
+      "name": "Set Contexto Recuperado"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a467a2f6-335f-445c-95f5-88c6052088fb",
+              "name": "usuario",
+              "value": "={{ $('Execute Workflow Trigger').item.json.usuario }}",
+              "type": "string"
+            },
+            {
+              "id": "beb3ef49-076f-47ae-bfba-266bdca381c2",
+              "name": "user_name",
+              "value": "={{ $('Execute Workflow Trigger').item.json.usuario }}",
+              "type": "string"
+            },
+            {
+              "id": "93d54fe4-8792-455a-aa8e-3058b6383572",
+              "name": "last_summary",
+              "value": "=Sin historial previo. Usuario nuevo en el sistema.",
+              "type": "string"
+            },
+            {
+              "id": "6e1987c3-be38-491c-9f61-ad589b43aeb4",
+              "name": "exchange_count",
+              "value": 0,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -544,
+        480
+      ],
+      "id": "df42671c-0722-409e-9401-a05e87519876",
+      "name": "Set Contexto Vacio (Usuario Nuevo)"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Buscar Memoria Usuario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Buscar Memoria Usuario": {
+      "main": [
+        [
+          {
+            "node": "IF Existe Registro Previo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Existe Registro Previo": {
+      "main": [
+        [
+          {
+            "node": "Set Contexto Recuperado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Contexto Vacio (Usuario Nuevo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "80bbabbd-12cc-4c5f-afe5-e770d4cb6517",
+  "meta": {
+    "instanceId": "98d5aec7ca8f149185414d6ad2544855210a97b552348b0ddcab38fb98adede6"
+  },
+  "id": "xNZ7ZX06MLViTuhH",
+  "tags": [
+    {
+      "createdAt": "2026-09-03T03:39:01.548Z",
+      "updatedAt": "2026-09-03T03:39:01.548Z",
+      "id": "HoP20nX3SeNIfueY",
+      "name": "Modulo4"
+    },
+    {
+      "createdAt": "2026-08-11T19:41:13.488Z",
+      "updatedAt": "2026-08-11T19:41:13.488Z",
+      "id": "KkFzHqOiGivluT3O",
+      "name": "CoderHouse"
+    }
+  ]
+}
