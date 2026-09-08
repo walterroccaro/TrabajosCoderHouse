@@ -1,0 +1,861 @@
+{
+  "name": "Worker - Persistencia y Resumen (Escritura)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{\n  \"usuario\": \"juan.perez@empresa.com\"\n}"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -112,
+        600
+      ],
+      "id": "b0b856b0-c986-47eb-a832-5466d70c5504",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app7OrqAt42226odG",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblPYaLz64zU6QXUt",
+          "mode": "list",
+          "cachedResultName": "Memoria_Agente",
+          "cachedResultUrl": "https://airtable.com/app7OrqAt42226odG/tblPYaLz64zU6QXUt"
+        },
+        "filterByFormula": "={{ '{Session_ID} = \"' + $('Execute Workflow Trigger').item.json.usuario + '\"' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        112,
+        600
+      ],
+      "id": "64686ab4-68e1-4bc7-a4f0-7266c73db354",
+      "name": "Airtable - Buscar Memoria Actual",
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "fPlPsueew7Mx5XWo",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0387d848-39c6-44b2-89d5-76ee224e1681",
+              "name": "nuevo_exchange_count",
+              "value": "={{ (($json.Exchange_Count) || 0) + 1 }}",
+              "type": "number"
+            },
+            {
+              "id": "0e878f53-869a-4767-953a-8edd367d2a04",
+              "name": "usuario",
+              "value": "={{ $('Execute Workflow Trigger').item.json.usuario }}",
+              "type": "string"
+            },
+            {
+              "id": "034918ba-6601-43b7-b723-22df0b6f7e1a",
+              "name": "memoria_record_id",
+              "value": "={{ $json.id || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        336,
+        600
+      ],
+      "id": "05fe1473-12fb-4b60-81e6-6faced913d67",
+      "name": "Set Incremento Exchange Count"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2561cdc5-1380-4b9b-b477-906e54feaeeb",
+              "leftValue": "={{ $json.memoria_record_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        600
+      ],
+      "id": "a6a88ded-9578-4af3-848b-f6419e4841bb",
+      "name": "IF Memoria No Existe Aun"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0be7b7fa-0bba-478b-80a9-59669e633e5b",
+              "leftValue": "={{ $json.nuevo_exchange_count }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        784,
+        724
+      ],
+      "id": "d739a251-2288-481b-8a97-7e0372540146",
+      "name": "IF Supera Umbral (>5 Tickets)"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app7OrqAt42226odG",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblf3XHYEbsFngiS8",
+          "mode": "list",
+          "cachedResultName": "Tickets_Log",
+          "cachedResultUrl": "https://airtable.com/app7OrqAt42226odG/tblf3XHYEbsFngiS8"
+        },
+        "filterByFormula": "={{ '{Session_ID} = \"' + $json.usuario + '\"' }}",
+        "options": {},
+        "sort": {
+          "property": [
+            {
+              "field": "Fecha_Creacion",
+              "direction": "desc"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 5
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1008,
+        600
+      ],
+      "id": "4a06afbc-11db-4043-9f52-a9954e6c4f59",
+      "name": "Airtable - Buscar Ultimos Tickets",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "fPlPsueew7Mx5XWo",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Concatena solo datos accionables de los ultimos tickets (sin payload crudo ni logs)\nconst todosLosItems = $input.all().slice(0, 5); // solo los 5 tickets mas recientes (Airtable ya ordena por Fecha_Creacion desc)\n\nconst lineas = todosLosItems.map(item => {\n  const f = item.json;\n  return `Ticket ${f.Ticket_ID || ''}: [${f.Categoria || 'N/A'}] ${f.Resumen || ''}. Prioridad: ${f.Prioridad || 'N/A'}. Accion: ${f.Accion_Requerida || 'N/A'}.`;\n});\n\nreturn [{\n  json: {\n    usuario: $('Set Incremento Exchange Count').first().json.usuario,\n    memoria_record_id: $('Set Incremento Exchange Count').first().json.memoria_record_id,\n    historial_concatenado: lineas.join('\\n')\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        600
+      ],
+      "id": "ff8bdf34-c143-4a00-b09f-82942dc86035",
+      "name": "Code - Concatenar Historial"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1464,
+        824
+      ],
+      "id": "6b5ecb2a-efd6-4107-978e-48d7fc0d0e29",
+      "name": "Modelo Economico Resumen (Gemini Flash)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ng3Y7vFyqbobSHSa",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"asunto_principal\": \"Problemas recurrentes de acceso VPN\",\n  \"puntos_clave\": [\"3 bloqueos por intentos fallidos\", \"1 falla de hardware en monitor\"],\n  \"accion_requerida\": \"Verificar configuracion de VPN del usuario\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1592,
+        824
+      ],
+      "id": "51a97d2c-8d88-4a98-a1a8-8c6d72299875",
+      "name": "Structured Output Parser - Resumen"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Historial de los ultimos tickets del usuario:\n{{ $json.historial_concatenado }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "# ROL OPERATIVO\nSos un agente de sintesis de historial de soporte tecnico. Tu unica funcion es condensar el historial de tickets recientes de un usuario en un resumen estructurado.\n\n# OBJETIVO\nAnalizar el historial de tickets recibido y devolver EXCLUSIVAMENTE un objeto JSON con el siguiente formato exacto:\n\n{\n  \"asunto_principal\": string,\n  \"puntos_clave\": array,\n  \"accion_requerida\": string\n}\n\n# REGLAS\n- NO agregues texto conversacional, introducciones ni explicaciones fuera del objeto JSON.\n- NO inventes informacion que no este presente en el historial recibido.\n- \"asunto_principal\": identifica el patron o tema recurrente mas relevante entre los tickets.\n- \"puntos_clave\": array de strings breves, un hecho accionable por ticket relevante (maximo 5).\n- \"accion_requerida\": una recomendacion concreta y accionable para el proximo contacto con este usuario.\n- NO copies transcripciones completas ni datos sensibles innecesarios, solo hechos accionables consolidados."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1456,
+        600
+      ],
+      "id": "0ad8247c-7a20-43e4-bb5c-25af62d4295b",
+      "name": "Agente Resumen de Historial",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "app7OrqAt42226odG",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblPYaLz64zU6QXUt",
+          "mode": "list",
+          "cachedResultName": "Memoria_Agente",
+          "cachedResultUrl": "https://airtable.com/app7OrqAt42226odG/tblPYaLz64zU6QXUt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Code - Concatenar Historial').item.json.memoria_record_id }}",
+            "Session_ID": "={{ $('Code - Concatenar Historial').item.json.usuario }}",
+            "Resumen_Consolidado": "={{ JSON.stringify($json.output) }}",
+            "Fecha_Actualizacion": "={{ $now.toISO() }}",
+            "Exchange_Count": 0
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true
+            },
+            {
+              "id": "Session_ID",
+              "displayName": "Session_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Resumen_Consolidado",
+              "displayName": "Resumen_Consolidado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Estado_Caso",
+              "displayName": "Estado_Caso",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Abierto",
+                  "value": "Abierto"
+                },
+                {
+                  "name": "Resuelto",
+                  "value": "Resuelto"
+                },
+                {
+                  "name": "Escalado",
+                  "value": "Escalado"
+                }
+              ],
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Fecha_Actualizacion",
+              "displayName": "Fecha_Actualizacion",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Exchange_Count",
+              "displayName": "Exchange_Count",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1808,
+        600
+      ],
+      "id": "64cc6828-b654-4dc5-8440-45d1f2c9310f",
+      "name": "Airtable - Update Memoria (Con Resumen Nuevo)",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "fPlPsueew7Mx5XWo",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "app7OrqAt42226odG",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblPYaLz64zU6QXUt",
+          "mode": "list",
+          "cachedResultName": "Memoria_Agente",
+          "cachedResultUrl": "https://airtable.com/app7OrqAt42226odG/tblPYaLz64zU6QXUt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.memoria_record_id }}",
+            "Session_ID": "={{ $json.usuario }}",
+            "Fecha_Actualizacion": "={{ $now.toISO() }}",
+            "Exchange_Count": "={{ $json.nuevo_exchange_count }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true
+            },
+            {
+              "id": "Session_ID",
+              "displayName": "Session_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Resumen_Consolidado",
+              "displayName": "Resumen_Consolidado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Estado_Caso",
+              "displayName": "Estado_Caso",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Abierto",
+                  "value": "Abierto"
+                },
+                {
+                  "name": "Resuelto",
+                  "value": "Resuelto"
+                },
+                {
+                  "name": "Escalado",
+                  "value": "Escalado"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Fecha_Actualizacion",
+              "displayName": "Fecha_Actualizacion",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Exchange_Count",
+              "displayName": "Exchange_Count",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1808,
+        848
+      ],
+      "id": "bdc58af7-238d-464d-ac63-381067f5e488",
+      "name": "Airtable - Update Memoria (Sin Resumen)",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "fPlPsueew7Mx5XWo",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "app7OrqAt42226odG",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblPYaLz64zU6QXUt",
+          "mode": "list",
+          "cachedResultName": "Memoria_Agente",
+          "cachedResultUrl": "https://airtable.com/app7OrqAt42226odG/tblPYaLz64zU6QXUt"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Session_ID": "={{ $json.usuario }}",
+            "Resumen_Consolidado": "Sin historial previo.",
+            "Fecha_Actualizacion": "={{ $now.toISO() }}",
+            "Exchange_Count": "={{ $json.nuevo_exchange_count }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Session_ID",
+              "displayName": "Session_ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Resumen_Consolidado",
+              "displayName": "Resumen_Consolidado",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Estado_Caso",
+              "displayName": "Estado_Caso",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Abierto",
+                  "value": "Abierto"
+                },
+                {
+                  "name": "Resuelto",
+                  "value": "Resuelto"
+                },
+                {
+                  "name": "Escalado",
+                  "value": "Escalado"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Fecha_Actualizacion",
+              "displayName": "Fecha_Actualizacion",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Exchange_Count",
+              "displayName": "Exchange_Count",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1808,
+        352
+      ],
+      "id": "94b66858-ff52-4e60-93b8-4b476efde833",
+      "name": "Airtable - Crear Memoria Inicial",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "fPlPsueew7Mx5XWo",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2032,
+        600
+      ],
+      "id": "c87b66d2-c558-4b15-af96-f6718fafd041",
+      "name": "Fin Escritura Memoria"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Buscar Memoria Actual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Buscar Memoria Actual": {
+      "main": [
+        [
+          {
+            "node": "Set Incremento Exchange Count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Incremento Exchange Count": {
+      "main": [
+        [
+          {
+            "node": "IF Memoria No Existe Aun",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Memoria No Existe Aun": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Crear Memoria Inicial",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF Supera Umbral (>5 Tickets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Supera Umbral (>5 Tickets)": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Buscar Ultimos Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Airtable - Update Memoria (Sin Resumen)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Buscar Ultimos Tickets": {
+      "main": [
+        [
+          {
+            "node": "Code - Concatenar Historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Concatenar Historial": {
+      "main": [
+        [
+          {
+            "node": "Agente Resumen de Historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente Resumen de Historial": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Update Memoria (Con Resumen Nuevo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo Economico Resumen (Gemini Flash)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente Resumen de Historial",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser - Resumen": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Agente Resumen de Historial",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Crear Memoria Inicial": {
+      "main": [
+        [
+          {
+            "node": "Fin Escritura Memoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Update Memoria (Con Resumen Nuevo)": {
+      "main": [
+        [
+          {
+            "node": "Fin Escritura Memoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Update Memoria (Sin Resumen)": {
+      "main": [
+        [
+          {
+            "node": "Fin Escritura Memoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "07fed049-3935-42bc-ae2e-4c2d65152537",
+  "meta": {
+    "instanceId": "98d5aec7ca8f149185414d6ad2544855210a97b552348b0ddcab38fb98adede6"
+  },
+  "id": "xUEObNWPYwflGD7L",
+  "tags": [
+    {
+      "createdAt": "2026-09-03T03:39:01.548Z",
+      "updatedAt": "2026-09-03T03:39:01.548Z",
+      "id": "HoP20nX3SeNIfueY",
+      "name": "Modulo4"
+    },
+    {
+      "createdAt": "2026-08-11T19:41:13.488Z",
+      "updatedAt": "2026-08-11T19:41:13.488Z",
+      "id": "KkFzHqOiGivluT3O",
+      "name": "CoderHouse"
+    }
+  ]
+}
